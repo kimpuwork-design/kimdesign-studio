@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { thumbUrl } from "@/lib/images";
@@ -7,14 +8,19 @@ import { thumbUrl } from "@/lib/images";
  * Placed in App.tsx or similar high-level layout.
  */
 export function AssetPrefetcher() {
+  const { pathname } = useLocation();
   useEffect(() => {
+    // Detail pages must not compete with unrelated Home/Portfolio downloads.
+    if (pathname !== "/" && pathname !== "/portfolio") return;
+    let cancelled = false;
     // 1. Prefetch Home Hero Portrait (Settings/About Me)
     // We only prefetch the actual URL that will be used.
     // Logic matches Home.tsx PortraitHero component.
-    Promise.all([
+    if (pathname === "/") Promise.all([
       supabase.from("settings_public").select("hero_portrait_url").maybeSingle(),
       supabase.from("site_content").select("content").eq("section", "about_me").maybeSingle()
     ]).then(([settingsRes, aboutRes]) => {
+      if (cancelled) return;
       const settings = settingsRes.data;
       const aboutMe = aboutRes.data?.content as any;
       const portrait = aboutMe?.profile_image_url || settings?.hero_portrait_url;
@@ -34,6 +40,7 @@ export function AssetPrefetcher() {
       .order("created_at", { ascending: false })
       .limit(4)
       .then(({ data }) => {
+        if (cancelled) return;
         (data || []).forEach(p => {
           if (p.thumbnail_url) {
             // Logic matches GridCard in Portfolio.tsx
@@ -44,7 +51,8 @@ export function AssetPrefetcher() {
           }
         });
       });
-  }, []);
+    return () => { cancelled = true; };
+  }, [pathname]);
 
   return null;
 }

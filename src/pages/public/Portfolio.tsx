@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { thumbUrl } from "@/lib/images";
 import { shouldFocusPageSearch } from "@/lib/keyboard";
 import { useContentProtection } from "@/hooks/useContentProtection";
 import { Link, useSearchParams } from "react-router-dom";
@@ -98,11 +99,11 @@ function GridCard({
         to={linkTo}
         aria-label={`${item.title}${item.location ? ` — ${item.location}` : ""}`}
         onPointerEnter={() => {
-          // Warm the full-size thumbnail into the browser cache for instant detail view.
+          // Warm the resized hero into the browser cache for instant detail view.
           if (item.thumbnail_url) {
             const img = new Image();
             img.decoding = "async";
-            img.src = item.thumbnail_url;
+            img.src = thumbUrl(item.thumbnail_url, { width: 1600 });
           }
         }}
         className="block rounded-[1.75rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"

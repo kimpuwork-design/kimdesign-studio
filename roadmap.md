@@ -16,3 +16,6 @@
 
 - [x] AI project brief assistant on Services page (visitors describe needs → suggested service + brief → prefilled contact form)
 - [x] Polish pass (keep current style): AI brief assistant, Home, Projects/images, Admin panel
+
+## Project loading
+- [x] Remove competing image downloads, resize detail covers, and show galleries without waiting for related work; seven tests passed and real public gallery/viewer verified on desktop/phone, including delayed related queries.

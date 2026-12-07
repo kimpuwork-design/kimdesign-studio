@@ -116,6 +116,15 @@ export default function PortfolioDetail() {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    setItem(null);
+    setGallery([]);
+    setGalleryImages([]);
+    setFiles([]);
+    setRelated([]);
+    setSiblings({ prev: null, next: null });
+    setLightbox(null);
     let refreshTimer: number | undefined;
 
     // Stage 1 — fetch ONLY project metadata so the hero + body render immediately.
@@ -148,10 +157,49 @@ export default function PortfolioDetail() {
       if (hasCategory) relatedQuery.eq("category", p.category as string);
       else relatedQuery.eq("is_featured", true);
 
+      const publishFiles = async (allFiles: FileAsset[]) => {
+        if (cancelled) return;
+        setFiles(allFiles);
+        // File-only galleries sign independently of unrelated project queries.
+        const imageFiles = allFiles.filter((f) => isImageExt(f.extension ?? ""));
+        if (imageFiles.length === 0) return;
+
+        const FILE_CAT_LABEL: Record<string, string> = Object.fromEntries(FILE_CATEGORIES.map((c) => [c.value, c.label]));
+        const imageIds = imageFiles.map((f) => f.id);
+
+        const refreshSignedUrls = async () => {
+          const urls = await getPublicFileSignedUrls(imageIds);
+          if (cancelled) return;
+          const imgs = imageFiles
+            .map((f) => {
+              const url = urls[f.id];
+              if (!url) return null;
+              return { url, name: f.original_name, chapter: FILE_CAT_LABEL[f.category] ?? f.category };
+            })
+            .filter((x): x is { url: string; name: string; chapter: string } => !!x);
+          setGalleryImages(imgs);
+          // Silently re-sign 30s before the 5-minute expiry to avoid broken images on long sessions.
+          refreshTimer = window.setTimeout(refreshSignedUrls, 4.5 * 60 * 1000);
+        };
+
+        await refreshSignedUrls();
+      };
+
       const [{ data: gal }, { data: rel }, { data: fileData }, { data: order }] = await Promise.all([
-        supabase.from("portfolio_gallery").select("*").eq("project_id", p.id).order("sort_order"),
+        // Publish photos as soon as this query finishes, independently of related work/files.
+        supabase.from("portfolio_gallery").select("*").eq("project_id", p.id).order("sort_order")
+          .then((result) => {
+            if (!cancelled) setGallery((result.data as GalleryImage[]) ?? []);
+            return result;
+          }),
         relatedQuery,
-        supabase.from("file_assets").select("id, project_id, category, original_name, mime_type, extension, size_bytes, version, sort_order, created_at, is_deleted").eq("project_id", p.id).eq("is_deleted", false).order("sort_order", { ascending: true }).order("created_at", { ascending: false }),
+        supabase.from("file_assets").select("id, project_id, category, original_name, mime_type, extension, size_bytes, version, sort_order, created_at, is_deleted").eq("project_id", p.id).eq("is_deleted", false).order("sort_order", { ascending: true }).order("created_at", { ascending: false })
+          .then((result) => {
+            void publishFiles((result.data as unknown as FileAsset[]) ?? []).catch((error) => {
+              if (!cancelled) console.error("Project image loading failed:", error);
+            });
+            return result;
+          }),
         // Same order as the Projects page, so Previous / Next follow what visitors just browsed.
         supabase.from("projects").select("id, slug, title, thumbnail_url").eq("is_public", true)
           .order("is_featured", { ascending: false }).order("created_at", { ascending: false }),
@@ -181,30 +229,13 @@ export default function PortfolioDetail() {
       const allFiles = (fileData as unknown as FileAsset[]) ?? [];
       setFiles(allFiles);
 
-      // Stage 3 — batch-sign all image URLs in ONE round-trip
-      const imageFiles = allFiles.filter((f) => isImageExt(f.extension ?? ""));
-      if (imageFiles.length === 0) return;
 
-      const FILE_CAT_LABEL: Record<string, string> = Object.fromEntries(FILE_CATEGORIES.map((c) => [c.value, c.label]));
-      const imageIds = imageFiles.map((f) => f.id);
-
-      const refreshSignedUrls = async () => {
-        const urls = await getPublicFileSignedUrls(imageIds);
-        if (cancelled) return;
-        const imgs = imageFiles
-          .map((f) => {
-            const url = urls[f.id];
-            if (!url) return null;
-            return { url, name: f.original_name, chapter: FILE_CAT_LABEL[f.category] ?? f.category };
-          })
-          .filter((x): x is { url: string; name: string; chapter: string } => !!x);
-        setGalleryImages(imgs);
-        // Silently re-sign 30s before the 5-minute expiry to avoid broken images on long sessions.
-        refreshTimer = window.setTimeout(refreshSignedUrls, 4.5 * 60 * 1000);
-      };
-
-      await refreshSignedUrls();
-    })();
+    })().catch((error) => {
+      if (cancelled) return;
+      console.error("Project loading failed:", error);
+      setLoading(false);
+      toast.error("Couldn't load this project", { description: "Please try opening it again." });
+    });
 
     return () => {
       cancelled = true;
@@ -309,6 +340,7 @@ export default function PortfolioDetail() {
                 alt={item.title}
                 eager
                 priority
+                thumbWidth={1600}
                 aspectRatio="16 / 7"
                 onContextMenu={(e) => e.preventDefault()}
                 className="w-full h-full object-cover"

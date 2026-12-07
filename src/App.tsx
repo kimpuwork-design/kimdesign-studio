@@ -99,13 +99,13 @@ const App = () => (
   <LanguageProvider>
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <AssetPrefetcher />
       <VitalsDebugPanel />
 
       <BackToTop />
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <AssetPrefetcher />
         <AuthProvider>
         <CommandPalette />
         <AppRoutes />

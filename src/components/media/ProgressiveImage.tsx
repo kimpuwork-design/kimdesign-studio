@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { thumbUrl } from "@/lib/images";
 import { useAccessibility } from "@/contexts/AccessibilityContext";
@@ -62,34 +62,22 @@ export function ProgressiveImage({
   const [skeletonMounted, setSkeletonMounted] = useState(true);
   const [errored, setErrored] = useState(false);
 
+  const imageRef = useRef<HTMLImageElement>(null);
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
+
+  // Observe the rendered image, rather than starting a second eager request.
+  // Native lazy loading can now keep off-screen images out of the download queue.
   useEffect(() => {
     setDecoded(false);
     setSkeletonMounted(true);
     setErrored(false);
-    if (!resolvedSrc) return;
-    let cancelled = false;
-    const probe = new Image();
-    probe.decoding = "async";
-    probe.src = resolvedSrc;
-    const finish = () => {
-      if (!cancelled) {
-        setDecoded(true);
-        onReady?.();
-      }
-    };
-    const fail = () => { if (!cancelled) setErrored(true); };
-    if (probe.decode) {
-      probe.decode().then(finish, () => {
-        // decode() can reject for valid-but-unsupported scenarios; fall back to onload.
-        probe.onload = finish;
-        probe.onerror = fail;
-      });
-    } else {
-      probe.onload = finish;
-      probe.onerror = fail;
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth > 0) {
+      setDecoded(true);
+      readyRef.current?.();
     }
-    return () => { cancelled = true; };
-  }, [resolvedSrc, onReady]);
+  }, [resolvedSrc]);
 
   // Drop the skeleton once the fade-in finishes, even if the <img> load event fired before decode resolved.
   useEffect(() => {
@@ -132,6 +120,8 @@ export function ProgressiveImage({
                 src={blurredPlaceholder} 
                 alt="" 
                 className="absolute inset-0 size-full object-cover blur-2xl scale-110 opacity-50"
+                loading={eager ? "eager" : "lazy"}
+                decoding="async"
                 aria-hidden="true"
               />
             )}
@@ -150,6 +140,7 @@ export function ProgressiveImage({
         </div>
       ) : resolvedSrc ? (
         <motion.img
+          ref={imageRef}
           src={resolvedSrc}
           alt={alt}
           loading={eager ? "eager" : "lazy"}
@@ -160,10 +151,10 @@ export function ProgressiveImage({
           animate={animate}
           transition={transition}
           onLoad={() => {
-            if (decoded) {
-              setSkeletonMounted(false);
-            }
+            setDecoded(true);
+            readyRef.current?.();
           }}
+          onError={() => setErrored(true)}
           className={`relative size-full z-10 ${fit === "cover" ? "object-cover" : "object-contain"} transition-all duration-[800ms] ${
             decoded ? "opacity-100 blur-0 scale-100" : `opacity-0 ${reduceMotion ? "" : "blur-md scale-[1.01]"}`
           } ${className}`}

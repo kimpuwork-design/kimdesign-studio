@@ -24,6 +24,7 @@ export type Database = {
           id: string
           metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           category?: string | null
@@ -117,6 +119,7 @@ export type Database = {
           id: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id: string
           created_at?: string
@@ -166,6 +169,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_feedback?: string | null
           created_at?: string
@@ -259,6 +263,7 @@ export type Database = {
           uploader_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -327,6 +332,7 @@ export type Database = {
           sort_order: number | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           description: string
           id?: string
@@ -375,6 +381,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -447,6 +454,7 @@ export type Database = {
           phone: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -473,6 +481,7 @@ export type Database = {
           id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -510,6 +519,7 @@ export type Database = {
           sender_id: string
           thread_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment_file_id?: string | null
           body: string
@@ -584,6 +594,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -626,6 +637,7 @@ export type Database = {
           user_agent: string | null
           visitor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string
@@ -661,6 +673,7 @@ export type Database = {
           provider_ref: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -701,6 +714,7 @@ export type Database = {
           project_id: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -753,6 +767,7 @@ export type Database = {
           updated_at: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           content?: string | null
@@ -798,6 +813,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           company?: string | null
@@ -828,6 +844,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -888,6 +905,7 @@ export type Database = {
           updated_at: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           client_id: string
@@ -950,6 +968,7 @@ export type Database = {
           sort_order: number | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           description: string
           id?: string
@@ -993,6 +1012,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -1063,6 +1083,7 @@ export type Database = {
           studio_name: string
           tagline: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           behance_url?: string | null
@@ -1101,17 +1122,18 @@ export type Database = {
       }
       site_content: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           section: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           section: string
           updated_at?: string
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           section?: string
           updated_at?: string
         }
@@ -1132,6 +1154,7 @@ export type Database = {
           sort_order: number | null
           version: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "file_assets_project_id_fkey"
@@ -1170,6 +1193,7 @@ export type Database = {
           updated_at: string | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           content?: string | null
@@ -1224,6 +1248,7 @@ export type Database = {
           studio_name: string | null
           tagline: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           behance_url?: string | null
@@ -1264,6 +1289,7 @@ export type Database = {
           studio_name: string | null
           tagline: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           behance_url?: string | null
@@ -1298,7 +1324,10 @@ export type Database = {
       }
     }
     Functions: {
-      generate_invoice_number: { Args: never; Returns: string }
+      generate_invoice_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
